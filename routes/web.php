@@ -1,8 +1,13 @@
 <?php
 
 use App\Http\Controllers\MainController;
+use Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [MainController::class, 'index'])->name('home');
-Route::post('/convertAll', [MainController::class, 'convertAll'])->name('convertAll');
-Route::post('/convertOne', [MainController::class, 'convertOne'])->name('convertOne');
+
+Route::controller(MainController::class)->group(function () {
+    Route::get('/', 'index')->name('home');
+    Route::post('/convertAll', 'convertAll')->name('convertAll');
+    Route::post('/convert', 'convert')->middleware([HandlePrecognitiveRequests::class])->name('convert');
+    Route::get('/download/{filename}', 'download')->name('download');
+});

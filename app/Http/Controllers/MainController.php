@@ -53,14 +53,15 @@ class MainController extends Controller
         ]))->header('Content-Type', 'application/json');
     }
 
-    public function convertOne(ConvertRequest $request)
+    public function convert(ConvertRequest $request)
     {
         $data = $request->validated();
 
         $file = $data['files'][0];
 
-        $filename = Storage::disk('public')->path('images/' . $file->getClientOriginalName());
-        $new_filename = explode('.', $filename)[0] . ".{$data['type']}";
+        $hash = explode('.', $file->hashName())[0];
+
+        $filename = Storage::disk('public')->path("images/$hash.{$data['type']}");
 
         $createFile = match ($file->getMimeType()) {
             'image/avif' => 'imagecreatefromavif',
@@ -77,48 +78,19 @@ class MainController extends Controller
             default => false,
         };
         $img = $createFile($file->getPathname());
-        $saveFile($img, $new_filename);
-
-        $filename = 'images/' . explode('.', $file->getClientOriginalName())[0] . ".{$data['type']}";
-        $filepath = Storage::temporaryUrl($filename, now()->addMinutes(5));
+        $saveFile($img, $filename);
 
         return response(json_encode([
-            'success'   => true,
-            'filepath'  => $filepath
+            'hash'  => $hash
         ]))->header('Content-Type', 'application/json');
     }
-    public function download(DownloadRequest $request)
+    public function download(string $filename)
     {
-        $data = $request->validated();
+        // dd(Storage::disk('public')->download("images/$filename"));
+        if (Storage::disk('public')->exists("images/$filename")) {
+            return Storage::disk('public')->download("images/$filename");
+        }
 
-        $file = $data['files'][0];
-
-        $filename = Storage::disk('public')->path('images/' . $file->getClientOriginalName());
-        $new_filename = explode('.', $filename)[0] . ".{$data['type']}";
-
-        $createFile = match ($file->getMimeType()) {
-            'image/avif' => 'imagecreatefromavif',
-            'image/jpeg' => 'imagecreatefromjpeg',
-            'image/png' => 'imagecreatefrompng',
-            'image/webp' => 'imagecreatefromwebp',
-            default => false,
-        };
-        $saveFile = match ($data['type']) {
-            'avif' => 'imageavif',
-            'jpeg' => 'imagejpeg',
-            'png' => 'imagepng',
-            'webp' => 'imagewebp',
-            default => false,
-        };
-        $img = $createFile($file->getPathname());
-        $saveFile($img, $new_filename);
-
-        $filename = 'images/' . explode('.', $file->getClientOriginalName())[0] . ".{$data['type']}";
-        $filepath = Storage::download($filename, now()->addMinutes(5));
-
-        return response(json_encode([
-            'success'   => true,
-            'filepath'  => $filepath
-        ]))->header('Content-Type', 'application/json');
+        return response()->noContent(404);
     }
 }
